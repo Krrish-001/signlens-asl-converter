@@ -1,0 +1,47 @@
+{
+  "letters": {
+    "input_shape": [
+      88
+    ],
+    "classes": 28,
+    "val_samples": 6071,
+    "val_accuracy_pct": 99.14,
+    "macro_f1_pct": 99.01,
+    "weighted_f1_pct": 99.14,
+    "model_only_latency": {
+      "mean_ms": 1.81,
+      "p95_ms": 1.83,
+      "effective_fps": 554.0
+    },
+    "confusion_matrix": "model/letter_confusion_matrix.png"
+  },
+  "phrases": {
+    "input_shape": [
+      30,
+      126
+    ],
+    "classes": 11,
+    "val_samples": 628,
+    "val_accuracy_pct": 87.1,
+    "macro_f1_pct": 87.04,
+    "weighted_f1_pct": 87.1,
+    "model_only_latency": {
+      "mean_ms": 54.62,
+      "p95_ms": 58.27,
+      "effective_fps": 18.3
+    },
+    "confusion_matrix": "model/phrase_confusion_matrix.png"
+  },
+  "end_to_end_letter_pipeline": {
+    "sample_source": "raw_dataset/asl_alphabet_train/asl_alphabet_train/A/A25.jpg",
+    "mean_ms": 11.24,
+    "p95_ms": 15.05,
+    "effective_fps": 89.0
+  },
+  "end_to_end_phrase_pipeline": {
+    "sample_source": "raw_dataset/asl_alphabet_train/asl_alphabet_train/A/A25.jpg",
+    "mean_ms": 67.21,
+    "p95_ms": 69.63,
+    "effective_fps": 14.9
+  }
+}

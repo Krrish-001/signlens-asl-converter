@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SignLens — Real-Time Sign Language to Text</title>
+    <style>
+        :root {
+            --bg: #0b1120;
+            --bg-elev: #111827;
+            --card: #151e31;
+            --card-soft: #1e293b;
+            --border: rgba(148, 163, 184, 0.16);
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #3b82f6;
+            --accent-soft: rgba(59, 130, 246, 0.16);
+            --accent-hover: #2563eb;
+            --ok: #22c55e;
+            --ok-soft: rgba(34, 197, 94, 0.16);
+            --warn: #f59e0b;
+            --warn-soft: rgba(245, 158, 11, 0.18);
+            --danger: #ef4444;
+            --shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.6);
+            --radius: 16px;
+        }
+
+        [data-theme="light"] {
+            --bg: #f1f5f9;
+            --bg-elev: #ffffff;
+            --card: #ffffff;
+            --card-soft: #f1f5f9;
+            --border: rgba(15, 23, 42, 0.11);
+            --text: #0f172a;
+            --muted: #475569;
+            --accent: #2563eb;
+            --accent-soft: rgba(37, 99, 235, 0.12);
+            --accent-hover: #1d4ed8;
+            --ok: #16a34a;
+            --ok-soft: rgba(22, 163, 74, 0.12);
+            --warn: #d97706;
+            --warn-soft: rgba(217, 119, 6, 0.14);
+            --shadow: 0 14px 32px -18px rgba(15, 23, 42, 0.22);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background:
+                radial-gradient(circle at 12% 0%, rgba(59, 130, 246, 0.12), transparent 38%),
+                radial-gradient(circle at 90% 10%, rgba(34, 197, 94, 0.08), transparent 32%),
+                var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 1.1rem 1.5rem 0.6rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, #3b82f6, #06b6d4);
+            color: #fff;
+            box-shadow: 0 8px 20px -8px rgba(59, 130, 246, 0.8);
+        }
+
+        .brand h1 {
+            font-size: 1.15rem;
+            margin: 0;
+            letter-spacing: -0.02em;
+        }
+
+        .brand p {
+            margin: 0;
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+
+        .conn-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.4rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--muted);
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--warn);
+        }
+
+        .conn-pill.connected .dot {
+            background: var(--ok);
+            box-shadow: 0 0 0 4px var(--ok-soft);
+        }
+
+        .conn-pill.disconnected .dot {
+            background: var(--danger);
+        }
+
+        /* Buttons */
+        button {
+            font: inherit;
+            cursor: pointer;
+            border: 1px solid transparent;
+            border-radius: 10px;
+            transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        button:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .btn-ghost {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.45rem 0.8rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            background: var(--card);
+            color: var(--text);
+            border-color: var(--border);
+        }
+
+        .btn-ghost:hover {
+            background: var(--card-soft);
+        }
+
+        .btn-ghost[aria-pressed="true"] {
+            background: var(--accent-soft);
+            border-color: rgba(59, 130, 246, 0.45);
+            color: var(--accent);
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.62rem 1.05rem;
+            font-size: 0.88rem;
+            font-weight: 600;
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-subtle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.62rem 0.9rem;
+            font-size: 0.86rem;
+            font-weight: 600;
+            background: var(--card-soft);
+            color: var(--text);
+            border-color: var(--border);
+        }
+
+        .btn-subtle:hover {
+            border-color: var(--muted);
+        }
+
+        .btn-danger-soft {
+            color: #f87171;
+        }
+
+        [data-theme="light"] .btn-danger-soft {
+            color: #dc2626;
+        }
+
+        /* Main Grid */
+        .workspace {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 0.75rem 1.5rem 2rem;
+            display: grid;
+            grid-template-columns: minmax(0, 1.32fr) minmax(320px, 1fr);
+            gap: 1.25rem;
+            align-items: start;
+        }
+
+        @media (max-width: 960px) {
+            .workspace {
+                grid-template-columns: 1fr;
+                padding: 0.75rem 1rem 2rem;
+            }
+
+            .topbar {
+                padding: 1rem 1rem 0.5rem;
+            }
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 1.15rem;
+        }
+
+        /* Segmented Mode Switch */
+        .stage-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 0.9rem;
+            flex-wrap: wrap;
+        }
+
+        .segmented {
+            display: inline-flex;
+            padding: 4px;
+            border-radius: 12px;
+            background: var(--card-soft);
+            border: 1px solid var(--border);
+        }
+
+        .segmented button {
+            padding: 0.48rem 0.95rem;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--muted);
+            background: transparent;
+            border-radius: 9px;
+        }
+
+        .segmented button.active {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 4px 12px -4px rgba(59, 130, 246, 0.7);
+        }
+
+        .mode-meta {
+            font-size: 0.78rem;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        /* Camera Stage */
+        .video-wrap {
+            position: relative;
+            width: 100%;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #020617;
+            border: 1px solid var(--border);
+            min-height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .video-wrap video {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .video-wrap.mirrored video,
+        .video-wrap.mirrored #overlay {
+            transform: scaleX(-1);
+        }
+
+        #overlay {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .cam-placeholder {
+            position: absolute;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            color: var(--muted);
+            background: #0b1120;
+            font-size: 0.9rem;
+        }
+
+        .cam-placeholder.show {
+            display: flex;
+        }
+
+        .badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.34rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            background: rgba(2, 6, 23, 0.72);
+            color: #f8fafc;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .badge.ready {
+            background: rgba(22, 163, 74, 0.88);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .badge.cooldown {
+            background: rgba(217, 119, 6, 0.9);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .cam-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            margin-top: 0.85rem;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-group {
+            display: flex;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+        }
+
+        /* Reference chips */
+        .ref-section {
+            margin-top: 1rem;
+            padding-top: 0.95rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .section-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.76rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+            margin-bottom: 0.6rem;
+        }
+
+        .chip-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .chip {
+            padding: 0.28rem 0.6rem;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: var(--card-soft);
+            color: var(--muted);
+            border: 1px solid var(--border);
+            transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+        }
+
+        .chip.active {
+            background: var(--accent-soft);
+            color: var(--accent);
+            border-color: rgba(59, 130, 246, 0.55);
+            transform: translateY(-1px);
+        }
+
+        /* Right Column Stack */
+        .side-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1.15rem;
+        }
+
+        .live-hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .live-sign-wrap {
+            min-width: 0;
+        }
+
+        .live-sign {
+            font-size: 2.35rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+            color: var(--text);
+            text-transform: uppercase;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .live-sub {
+            font-size: 0.82rem;
+            color: var(--muted);
+            margin-top: 0.2rem;
+        }
+
+        .conf-badge {
+            font-size: 1.15rem;
+            font-weight: 800;
+            padding: 0.48rem 0.85rem;
+            border-radius: 12px;
+            background: var(--card-soft);
+            border: 1px solid var(--border);
+            min-width: 78px;
+            text-align: center;
+            color: var(--accent);
+        }
+
+        .conf-badge.high {
+            background: var(--ok-soft);
+            color: var(--ok);
+            border-color: rgba(34, 197, 94, 0.35);
+        }
+
+        .conf-badge.warn {
+            background: var(--warn-soft);
+            color: var(--warn);
+            border-color: rgba(245, 158, 11, 0.35);
+        }
+
+        /* Hold / Window Progress Bar */
+        .progress-wrap {
+            margin-bottom: 1rem;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.76rem;
+            color: var(--muted);
+            margin-bottom: 0.32rem;
+            font-weight: 600;
+        }
+
+        .bar-track {
+            height: 8px;
+            border-radius: 999px;
+            background: var(--card-soft);
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #3b82f6, #22c55e);
+            transition: width 0.09s linear;
+        }
+
+        .bar-fill.cooldown {
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+        }
+
+        /* Top-K Probability Bars */
+        .topk-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .topk-row {
+            display: grid;
+            grid-template-columns: 76px 1fr 44px;
+            align-items: center;
+            gap: 0.55rem;
+            font-size: 0.8rem;
+        }
+
+        .topk-name {
+            font-weight: 700;
+            color: var(--text);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-transform: uppercase;
+        }
+
+        .topk-pct {
+            text-align: right;
+            color: var(--muted);
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+        }
+
+        .mini-track {
+            height: 7px;
+            border-radius: 999px;
+            background: var(--card-soft);
+            overflow: hidden;
+        }
+
+        .mini-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--accent);
+            opacity: 0.5;
+            transition: width 0.1s ease;
+        }
+
+        .topk-row.first .mini-fill {
+            opacity: 1;
+            background: var(--ok);
+        }
+
+        /* Transcript Box */
+        .transcript-box {
+            min-height: 120px;
+            max-height: 220px;
+            overflow-y: auto;
+            padding: 0.95rem 1rem;
+            border-radius: 12px;
+            background: var(--card-soft);
+            border: 1px solid var(--border);
+            font-size: 1.45rem;
+            font-weight: 700;
+            line-height: 1.4;
+            letter-spacing: -0.01em;
+            word-wrap: break-word;
+            margin-bottom: 0.85rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .transcript-box.flash {
+            border-color: var(--ok);
+            box-shadow: 0 0 0 3px var(--ok-soft);
+        }
+
+        .transcript-box.empty {
+            color: var(--muted);
+            font-weight: 500;
+            font-size: 1rem;
+        }
+
+        .controls-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+        }
+
+        .controls-grid .btn-primary {
+            flex: 1 1 120px;
+        }
+
+        .tts-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-top: 0.8rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border);
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+
+        .tts-row input[type="range"] {
+            flex: 1;
+            accent-color: var(--accent);
+        }
+
+        .history-wrap {
+            margin-top: 0.75rem;
+        }
+
+        .history-chip {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.22rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            background: var(--card-soft);
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+
+        .shortcuts {
+            margin-top: 0.75rem;
+            font-size: 0.74rem;
+            color: var(--muted);
+        }
+
+        kbd {
+            padding: 0.1rem 0.38rem;
+            border-radius: 5px;
+            background: var(--card-soft);
+            border: 1px solid var(--border);
+            font-family: ui-monospace, SFMono-Regular, monospace;
+            font-size: 0.7rem;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            padding: 0.6rem 1.1rem;
+            border-radius: 999px;
+            background: #0f172a;
+            color: #f8fafc;
+            font-size: 0.84rem;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            z-index: 60;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.72);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            z-index: 50;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal {
+            width: 100%;
+            max-width: 780px;
+            max-height: 88vh;
+            overflow-y: auto;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 1.25rem;
+            box-shadow: var(--shadow);
+        }
+
+        .modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .modal-head h2 {
+            margin: 0;
+            font-size: 1.15rem;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 0.7rem;
+            margin-bottom: 1rem;
+        }
+
+        .kpi {
+            padding: 0.8rem;
+            border-radius: 12px;
+            background: var(--card-soft);
+            border: 1px solid var(--border);
+        }
+
+        .kpi-val {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .kpi-lbl {
+            font-size: 0.74rem;
+            color: var(--muted);
+            font-weight: 600;
+            margin-top: 0.15rem;
+        }
+
+        .insight-img {
+            width: 100%;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: #fff;
+            margin-top: 0.85rem;
+            display: block;
+        }
+
+        .insight-note {
+            font-size: 0.83rem;
+            color: var(--muted);
+            line-height: 1.5;
+            margin-top: 0.65rem;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 11V6a2 2 0 0 0-4 0v4"></path>
+                    <path d="M14 10V4a2 2 0 0 0-4 0v6"></path>
+                    <path d="M10 10.5V6a2 2 0 0 0-4 0v8"></path>
+                    <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2a8 8 0 0 1-8-8"></path>
+                </svg>
+            </div>
+            <div>
+                <h1>SignLens</h1>
+                <p>Real-Time ASL Fingerspelling &amp; Phrase Translator</p>
+            </div>
+        </div>
+
+        <div class="topbar-actions">
+            <div id="conn-pill" class="conn-pill">
+                <span class="dot"></span>
+                <span id="conn-text">Connecting...</span>
+            </div>
+            <button type="button" class="btn-ghost" id="insights-btn">Model Insights</button>
+            <button type="button" class="btn-ghost" id="theme-btn" aria-label="Toggle color theme">Light Mode</button>
+        </div>
+    </header>
+
+    <main class="workspace">
+        <!-- Left: Camera Stage -->
+        <section class="card" aria-label="Live camera feed">
+            <div class="stage-head">
+                <div class="segmented" role="tablist" aria-label="Recognition mode">
+                    <button type="button" role="tab" id="btn-letters" class="active" aria-selected="true"
+                        onclick="setMode('letters')">
+                        Fingerspelling (A–Z)
+                    </button>
+                    <button type="button" role="tab" id="btn-phrases" aria-selected="false"
+                        onclick="setMode('phrases')">
+                        Daily Phrases
+                    </button>
+                </div>
+                <span class="mode-meta" id="mode-meta">1-frame MLP · 88 features</span>
+            </div>
+
+            <div class="video-wrap mirrored" id="video-wrap">
+                <video id="video" autoplay playsinline muted></video>
+                <canvas id="overlay"></canvas>
+                <div id="frame-badge" class="badge">No hand in frame</div>
+                <div id="cam-placeholder" class="cam-placeholder">
+                    <span id="cam-placeholder-text">Camera paused</span>
+                </div>
+            </div>
+
+            <div class="cam-toolbar">
+                <div class="toolbar-group">
+                    <button type="button" class="btn-ghost" id="btn-mirror" aria-pressed="true"
+                        onclick="toggleMirror()">Mirror</button>
+                    <button type="button" class="btn-ghost" id="btn-skeleton" aria-pressed="true"
+                        onclick="toggleSkeleton()">Skeleton</button>
+                    <button type="button" class="btn-ghost" id="btn-sound" aria-pressed="true"
+                        onclick="toggleSound()">Chime</button>
+                </div>
+                <button type="button" class="btn-ghost" id="btn-cam" aria-pressed="true" onclick="toggleCamera()">Pause
+                    Camera</button>
+            </div>
+
+            <div class="ref-section">
+                <div class="section-label">
+                    <span id="ref-title">Supported Signs (28)</span>
+                    <span id="ref-hint">Current sign highlights live</span>
+                </div>
+                <div class="chip-grid" id="ref-grid"></div>
+            </div>
+        </section>
+
+        <!-- Right: Prediction & Transcript -->
+        <aside class="side-stack">
+            <section class="card" aria-label="Live prediction">
+                <div class="section-label">
+                    <span>Live Recognition</span>
+                    <span id="fps-readout">10 FPS stream</span>
+                </div>
+
+                <div class="live-hero">
+                    <div class="live-sign-wrap">
+                        <div class="live-sign" id="live-sign">—</div>
+                        <div class="live-sub" id="live-sub">Show a sign clearly inside the frame</div>
+                    </div>
+                    <div class="conf-badge" id="live-conf-pct">0%</div>
+                </div>
+
+                <div class="progress-wrap">
+                    <div class="progress-meta">
+                        <span id="lock-label">Hold stability</span>
+                        <span id="lock-pct">0%</span>
+                    </div>
+                    <div class="bar-track">
+                        <div class="bar-fill" id="lock-bar"></div>
+                    </div>
+                </div>
+
+                <div class="section-label" style="margin-bottom: 0.45rem;">
+                    <span>Top Predictions</span>
+                </div>
+                <div class="topk-list" id="topk-list">
+                    <div class="topk-row first">
+                        <span class="topk-name">—</span>
+                        <div class="mini-track">
+                            <div class="mini-fill" style="width:0%"></div>
+                        </div>
+                        <span class="topk-pct">0%</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card" aria-label="Translated text transcript">
+                <div class="section-label">
+                    <span>Transcript</span>
+                    <span id="char-count">0 chars · 0 tokens</span>
+                </div>
+
+                <div id="output" class="transcript-box empty" aria-live="polite">Waiting for signs...</div>
+
+                <div class="controls-grid">
+                    <button type="button" class="btn-primary" id="btn-speak" onclick="speakText()">Speak</button>
+                    <button type="button" class="btn-subtle" id="btn-copy" onclick="copyText()">Copy</button>
+                    <button type="button" class="btn-subtle" id="btn-space" onclick="addSpace()">Space</button>
+                    <button type="button" class="btn-subtle" id="btn-back" onclick="backspace()">Undo</button>
+                    <button type="button" class="btn-subtle btn-danger-soft" id="btn-clear"
+                        onclick="clearText()">Clear</button>
+                </div>
+
+                <div class="tts-row">
+                    <label for="rate-slider">Speech speed</label>
+                    <input id="rate-slider" type="range" min="0.7" max="1.4" step="0.1" value="1.0" />
+                    <span id="rate-val">1.0×</span>
+                </div>
+
+                <div class="history-wrap">
+                    <div class="section-label" style="margin-bottom: 0.4rem;"><span>Recent Locks</span></div>
+                    <div class="chip-grid" id="history-chips">
+                        <span style="font-size:0.78rem;color:var(--muted);">Confirmed signs appear here</span>
+                    </div>
+                </div>
+
+                <div class="shortcuts">
+                    Shortcuts: <kbd>Space</kbd> add space · <kbd>Backspace</kbd> undo · <kbd>Enter</kbd> speak
+                </div>
+            </section>
+        </aside>
+    </main>
+
+    <!-- Model Insights Modal -->
+    <div class="modal-backdrop" id="insights-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal">
+            <div class="modal-head">
+                <h2 id="modal-title">Model Performance &amp; Confusion Matrices</h2>
+                <button type="button" class="btn-ghost" id="close-modal">Close</button>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi">
+                    <div class="kpi-val">99.14%</div>
+                    <div class="kpi-lbl">Letters Val Accuracy (28 classes)</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-val">87.10%</div>
+                    <div class="kpi-lbl">Phrases Val Accuracy (11 classes)</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-val">6,071</div>
+                    <div class="kpi-lbl">Letters Val Samples</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-val">628</div>
+                    <div class="kpi-lbl">Phrases Val Samples</div>
+                </div>
+            </div>
+
+            <div class="segmented" style="margin-bottom: 0.4rem;">
+                <button type="button" id="insight-tab-letters" class="active" onclick="showInsight('letters')">Letters
+                    (MLP)</button>
+                <button type="button" id="insight-tab-phrases" onclick="showInsight('phrases')">Phrases
+                    (Conv1D+BiGRU)</button>
+            </div>
+
+            <img id="insight-img" class="insight-img" alt="Confusion matrix" src="/api/confusion-matrix/letters"
+                onerror="this.style.display='none'; document.getElementById('insight-missing').style.display='block';" />
+            <p id="insight-missing" class="insight-note" style="display:none;">
+                Add the small <code>/api/confusion-matrix/{kind}</code> route to <code>server.py</code> to view the
+                saved PNG matrix directly inside the app.
+            </p>
+            <p class="insight-note" id="insight-caption"></p>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        const video = document.getElementById("video");
+        const videoWrap = document.getElementById("video-wrap");
+        const overlay = document.getElementById("overlay");
+        const overlayCtx = overlay.getContext("2d");
+        const badge = document.getElementById("frame-badge");
+        const camPlaceholder = document.getElementById("cam-placeholder");
+        const camPlaceholderText = document.getElementById("cam-placeholder-text");
+        const connPill = document.getElementById("conn-pill");
+        const connText = document.getElementById("conn-text");
+        const modeMeta = document.getElementById("mode-meta");
+
+        const liveSign = document.getElementById("live-sign");
+        const liveSub = document.getElementById("live-sub");
+        const liveConf = document.getElementById("live-conf-pct");
+        const lockLabel = document.getElementById("lock-label");
+        const lockPct = document.getElementById("lock-pct");
+        const lockBar = document.getElementById("lock-bar");
+        const topkList = document.getElementById("topk-list");
+
+        const refTitle = document.getElementById("ref-title");
+        const refGrid = document.getElementById("ref-grid");
+        const output = document.getElementById("output");
+        const charCount = document.getElementById("char-count");
+        const historyChips = document.getElementById("history-chips");
+        const rateSlider = document.getElementById("rate-slider");
+        const rateVal = document.getElementById("rate-val");
+        const toast = document.getElementById("toast");
+
+        const captureCanvas = document.createElement("canvas");
+        const captureCtx = captureCanvas.getContext("2d");
+
+        const HAND_CONNECTIONS = [
+            [0, 1], [1, 2], [2, 3], [3, 4],
+            [0, 5], [5, 6], [6, 7], [7, 8],
+            [0, 9], [9, 10], [10, 11], [11, 12],
+            [0, 13], [13, 14], [14, 15], [15, 16],
+            [0, 17], [17, 18], [18, 19], [19, 20],
+            [5, 9], [9, 13], [13, 17]
+        ];
+
+        // Defaults match your verified confusion matrices; overridden dynamically by /api/meta
+        const META = {
+            letters: [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "del", "space"],
+            phrases: ["drink", "food", "happy", "hello", "home", "no", "please", "thankyou", "wait", "water", "yes"]
+        };
+
+        const INSIGHT_NOTES = {
+            letters: "99.14% validation accuracy (6,019 / 6,071). 9 classes hit 100% (B, E, F, O, P, Q, S, W, Y). Main remaining confusions: N→M (8×), H→G (5×), and U→R (4×).",
+            phrases: "87.10% validation accuracy (547 / 628) across 11 GISLR phrases. Highest consistency on water, drink, yes, hello, no, and wait; main cluster is happy/please/thankyou plus home→food (6×)."
+        };
+
+        let tokens = [];
+        let recentLocks = [];
+        let currentMode = "letters";
+        let ws = null;
+        let stream = null;
+        let mirrorOn = true;
+        let skeletonOn = true;
+        let soundOn = true;
+        let cameraOn = true;
+        let audioCtx = null;
+
+        // Fetch exact model classes from backend if endpoint exists
+        fetch("/api/meta")
+            .then((r) => (r.ok ? r.json() : null))
+            .then((meta) => {
+                if (!meta) return;
+                if (Array.isArray(meta.letter_labels) && meta.letter_labels.length) META.letters = meta.letter_labels;
+                if (Array.isArray(meta.phrase_labels) && meta.phrase_labels.length) META.phrases = meta.phrase_labels;
+                renderReferenceChips();
+            })
+            .catch(() => { });
+
+        function renderReferenceChips(activeLabel = "") {
+            const list = META[currentMode];
+            refTitle.textContent = `Supported ${currentMode === "letters" ? "Signs" : "Phrases"} (${list.length})`;
+            refGrid.innerHTML = "";
+            for (const lbl of list) {
+                const span = document.createElement("span");
+                span.className = "chip" + (lbl === activeLabel ? " active" : "");
+                span.textContent = lbl;
+                refGrid.appendChild(span);
+            }
+        }
+
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.add("show");
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(() => toast.classList.remove("show"), 1800);
+        }
+
+        function playLockChime() {
+            if (!soundOn) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(660, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.08);
+                gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.17);
+            } catch (_) { }
+        }
+
+        function drawHands(hands, isCooldown) {
+            const w = overlay.width;
+            const h = overlay.height;
+            overlayCtx.clearRect(0, 0, w, h);
+            if (!skeletonOn || !hands || hands.length === 0) return;
+
+            const color = isCooldown ? "#f59e0b" : "#22c55e";
+            for (const hand of hands) {
+                let minX = 1, maxX = 0, minY = 1, maxY = 0;
+
+                overlayCtx.strokeStyle = color;
+                overlayCtx.lineWidth = 2.6;
+                overlayCtx.lineCap = "round";
+                overlayCtx.beginPath();
+                for (const [a, b] of HAND_CONNECTIONS) {
+                    overlayCtx.moveTo(hand[a][0] * w, hand[a][1] * h);
+                    overlayCtx.lineTo(hand[b][0] * w, hand[b][1] * h);
+                }
+                overlayCtx.stroke();
+
+                overlayCtx.fillStyle = "#ffffff";
+                for (const [x, y] of hand) {
+                    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+                    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+                    overlayCtx.beginPath();
+                    overlayCtx.arc(x * w, y * h, 3.2, 0, Math.PI * 2);
+                    overlayCtx.fill();
+                }
+
+                // Sleek corner-bracket bounding box
+                const pad = 12;
+                const x1 = Math.max(2, minX * w - pad);
+                const y1 = Math.max(2, minY * h - pad);
+                const x2 = Math.min(w - 2, maxX * w + pad);
+                const y2 = Math.min(h - 2, maxY * h + pad);
+                const len = Math.min(18, (x2 - x1) * 0.25, (y2 - y1) * 0.25);
+
+                overlayCtx.strokeStyle = color;
+                overlayCtx.lineWidth = 2.8;
+                overlayCtx.beginPath();
+                overlayCtx.moveTo(x1, y1 + len); overlayCtx.lineTo(x1, y1); overlayCtx.lineTo(x1 + len, y1);
+                overlayCtx.moveTo(x2 - len, y1); overlayCtx.lineTo(x2, y1); overlayCtx.lineTo(x2, y1 + len);
+                overlayCtx.moveTo(x1, y2 - len); overlayCtx.lineTo(x1, y2); overlayCtx.lineTo(x1 + len, y2);
+                overlayCtx.moveTo(x2 - len, y2); overlayCtx.lineTo(x2, y2); overlayCtx.lineTo(x2, y2 - len);
+                overlayCtx.stroke();
+            }
+        }
+
+        function renderTopK(items) {
+            if (!items || !items.length) {
+                topkList.innerHTML = `<div class="topk-row first"><span class="topk-name">—</span><div class="mini-track"><div class="mini-fill" style="width:0%"></div></div><span class="topk-pct">0%</span></div>`;
+                return;
+            }
+            topkList.innerHTML = items.map((it, idx) => `
+        <div class="topk-row ${idx === 0 ? "first" : ""}">
+          <span class="topk-name">${it.label}</span>
+          <div class="mini-track"><div class="mini-fill" style="width:${Math.min(100, it.confidence)}%"></div></div>
+          <span class="topk-pct">${Math.round(it.confidence)}%</span>
+        </div>
+      `).join("");
+        }
+
+        function updateTranscriptUI(flash = false) {
+            const text = tokens.join("");
+            if (!text.length) {
+                output.textContent = "Waiting for signs...";
+                output.classList.add("empty");
+            } else {
+                output.textContent = text;
+                output.classList.remove("empty");
+                output.scrollTop = output.scrollHeight;
+            }
+            charCount.textContent = `${text.length} chars · ${tokens.length} tokens`;
+            if (flash) {
+                output.classList.remove("flash");
+                void output.offsetWidth;
+                output.classList.add("flash");
+                setTimeout(() => output.classList.remove("flash"), 360);
+            }
+            if (recentLocks.length) {
+                historyChips.innerHTML = recentLocks.slice(-10).reverse()
+                    .map((t) => `<span class="history-chip">${t}</span>`).join("");
+            } else {
+                historyChips.innerHTML = `<span style="font-size:0.78rem;color:var(--muted);">Confirmed signs appear here</span>`;
+            }
+        }
+
+        function connectWS(mode) {
+            if (ws) ws.close();
+            currentMode = mode;
+            modeMeta.textContent = mode === "letters"
+                ? "1-frame MLP · 88 features"
+                : "30-frame Conv1D+BiGRU · 126 features";
+            renderReferenceChips();
+
+            const proto = location.protocol === "https:" ? "wss" : "ws";
+            const socket = new WebSocket(`${proto}://${location.host}/ws?mode=${mode}`);
+            ws = socket;
+
+            connPill.className = "conn-pill";
+            connText.textContent = "Connecting...";
+
+            socket.onopen = () => {
+                if (ws !== socket) return;
+                connPill.className = "conn-pill connected";
+                connText.textContent = `Live · ${mode === "letters" ? "A–Z" : "Phrases"}`;
+            };
+
+            socket.onclose = () => {
+                if (ws !== socket) return;
+                connPill.className = "conn-pill disconnected";
+                connText.textContent = "Disconnected";
+                overlayCtx.clearRect(0, 0, overlay.width, overlay.height);
+                badge.textContent = "Disconnected";
+                badge.className = "badge";
+            };
+
+            socket.onmessage = (event) => {
+                if (ws !== socket) return;
+                const data = JSON.parse(event.data);
+                const isCooldown = data.cooldown > 0;
+                const handCount = (data.hands || []).length;
+                const conf = Number(data.confidence || 0);
+
+                drawHands(data.hands, isCooldown);
+
+                if (isCooldown) {
+                    badge.textContent = `Cooldown ${data.cooldown}s`;
+                    badge.className = "badge cooldown";
+                    liveSign.textContent = "HOLD";
+                    liveSub.textContent = `Ready again in ${data.cooldown}s`;
+                    liveConf.textContent = "—";
+                    liveConf.className = "conf-badge warn";
+                    lockLabel.textContent = "Cooldown active";
+                    const pct = Math.min(100, Math.round((data.cooldown / (currentMode === "letters" ? 1.2 : 1.5)) * 100));
+                    lockPct.textContent = `${data.cooldown}s`;
+                    lockBar.style.width = `${pct}%`;
+                    lockBar.classList.add("cooldown");
+                    renderReferenceChips();
+                } else {
+                    lockBar.classList.remove("cooldown");
+                    const isValidLabel = data.live && !["...", "No hand detected", "Frame error", "Inference error"].includes(data.live) && !data.live.startsWith("Recording");
+
+                    if (handCount > 0) {
+                        badge.textContent = `${handCount} hand${handCount > 1 ? "s" : ""} tracked`;
+                        badge.className = "badge ready";
+                    } else {
+                        badge.textContent = "No hand in frame";
+                        badge.className = "badge";
+                    }
+
+                    liveSign.textContent = isValidLabel ? data.live : (data.live && data.live.startsWith("Recording") ? "REC" : "—");
+                    liveSub.textContent = isValidLabel
+                        ? (currentMode === "letters" ? "Keep steady to lock sign" : "Motion window active")
+                        : (data.live || "Waiting for hand...");
+                    liveConf.textContent = `${Math.round(conf)}%`;
+                    liveConf.className = "conf-badge" + (conf >= 80 ? " high" : "");
+
+                    // Progress bar (uses backend data.progress if provided, or parses "X/30")
+                    let prog = typeof data.progress === "number" ? data.progress : 0;
+                    if (!data.progress && data.live && data.live.includes("/30")) {
+                        const m = data.live.match(/(\d+)\/30/);
+                        if (m) prog = Number(m[1]) / 30;
+                    }
+                    const progPct = Math.round(Math.max(0, Math.min(1, prog)) * 100);
+                    lockLabel.textContent = currentMode === "letters" ? "Hold stability" : "Motion buffer (30 frames)";
+                    lockPct.textContent = data.live && data.live.includes("/30") ? data.live.match(/\d+\/30/)[0] : `${progPct}%`;
+                    lockBar.style.width = `${progPct}%`;
+
+                    renderReferenceChips(isValidLabel ? data.live : "");
+                    if (Array.isArray(data.top_k)) {
+                        renderTopK(data.top_k);
+                    } else if (isValidLabel) {
+                        renderTopK([{ label: data.live, confidence: conf }]);
+                    } else {
+                        renderTopK([]);
+                    }
+                }
+
+                if (data.confirmed) {
+                    if (data.confirmed === "del") {
+                        tokens.pop();
+                        recentLocks.push("⌫ del");
+                    } else if (data.confirmed === "space") {
+                        tokens.push(" ");
+                        recentLocks.push("␣ space");
+                    } else {
+                        tokens.push(currentMode === "phrases" ? data.confirmed + " " : data.confirmed);
+                        recentLocks.push(data.confirmed);
+                    }
+                    playLockChime();
+                    updateTranscriptUI(true);
+                }
+            };
+        }
+
+        function setMode(mode) {
+            const isLetters = mode === "letters";
+            document.getElementById("btn-letters").classList.toggle("active", isLetters);
+            document.getElementById("btn-letters").setAttribute("aria-selected", String(isLetters));
+            document.getElementById("btn-phrases").classList.toggle("active", !isLetters);
+            document.getElementById("btn-phrases").setAttribute("aria-selected", String(!isLetters));
+            connectWS(mode);
+        }
+
+        function toggleMirror() {
+            mirrorOn = !mirrorOn;
+            videoWrap.classList.toggle("mirrored", mirrorOn);
+            document.getElementById("btn-mirror").setAttribute("aria-pressed", String(mirrorOn));
+        }
+
+        function toggleSkeleton() {
+            skeletonOn = !skeletonOn;
+            document.getElementById("btn-skeleton").setAttribute("aria-pressed", String(skeletonOn));
+            if (!skeletonOn) overlayCtx.clearRect(0, 0, overlay.width, overlay.height);
+        }
+
+        function toggleSound() {
+            soundOn = !soundOn;
+            document.getElementById("btn-sound").setAttribute("aria-pressed", String(soundOn));
+        }
+
+        function toggleCamera() {
+            cameraOn = !cameraOn;
+            if (stream) stream.getVideoTracks().forEach((t) => (t.enabled = cameraOn));
+            camPlaceholder.classList.toggle("show", !cameraOn);
+            camPlaceholderText.textContent = "Camera paused";
+            const btn = document.getElementById("btn-cam");
+            btn.textContent = cameraOn ? "Pause Camera" : "Resume Camera";
+            btn.setAttribute("aria-pressed", String(cameraOn));
+            if (!cameraOn) overlayCtx.clearRect(0, 0, overlay.width, overlay.height);
+        }
+
+        function addSpace() {
+            tokens.push(" ");
+            updateTranscriptUI();
+        }
+
+        function backspace() {
+            tokens.pop();
+            updateTranscriptUI();
+        }
+
+        function clearText() {
+            tokens = [];
+            recentLocks = [];
+            updateTranscriptUI();
+        }
+
+        function copyText() {
+            const text = tokens.join("");
+            if (!text) return showToast("Nothing to copy yet");
+            navigator.clipboard.writeText(text)
+                .then(() => showToast("Copied to clipboard"))
+                .catch(() => showToast("Copy failed"));
+        }
+
+        function speakText() {
+            const text = tokens.join("").trim();
+            if (!text) return showToast("Nothing to speak yet");
+            speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.rate = Number(rateSlider.value);
+            speechSynthesis.speak(utter);
+        }
+
+        rateSlider.addEventListener("input", () => {
+            rateVal.textContent = `${Number(rateSlider.value).toFixed(1)}×`;
+        });
+
+        // Theme toggle
+        document.getElementById("theme-btn").addEventListener("click", (e) => {
+            const root = document.documentElement;
+            const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+            root.setAttribute("data-theme", next);
+            e.target.textContent = next === "dark" ? "Light Mode" : "Dark Mode";
+        });
+
+        // Modal logic
+        const modal = document.getElementById("insights-modal");
+        document.getElementById("insights-btn").addEventListener("click", () => {
+            modal.classList.add("open");
+            showInsight("letters");
+        });
+        document.getElementById("close-modal").addEventListener("click", () => modal.classList.remove("open"));
+        modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+
+        function showInsight(kind) {
+            document.getElementById("insight-tab-letters").classList.toggle("active", kind === "letters");
+            document.getElementById("insight-tab-phrases").classList.toggle("active", kind === "phrases");
+            const img = document.getElementById("insight-img");
+            document.getElementById("insight-missing").style.display = "none";
+            img.style.display = "block";
+            img.src = `/api/confusion-matrix/${kind}`;
+            document.getElementById("insight-caption").textContent = INSIGHT_NOTES[kind];
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener("keydown", (e) => {
+            if (e.target.tagName === "INPUT" || modal.classList.contains("open")) {
+                if (e.key === "Escape") modal.classList.remove("open");
+                return;
+            }
+            if (e.code === "Space") { e.preventDefault(); addSpace(); }
+            else if (e.key === "Backspace") { e.preventDefault(); backspace(); }
+            else if (e.key === "Enter") { e.preventDefault(); speakText(); }
+        });
+
+        // Webcam init
+        navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
+            .then((s) => {
+                stream = s;
+                video.srcObject = stream;
+                video.onloadedmetadata = () => {
+                    const aspect = video.videoHeight / video.videoWidth;
+                    captureCanvas.width = 320;
+                    captureCanvas.height = Math.round(320 * aspect);
+                    overlay.width = video.videoWidth;
+                    overlay.height = video.videoHeight;
+                };
+
+                setInterval(() => {
+                    if (!cameraOn || !ws || ws.readyState !== WebSocket.OPEN || !captureCanvas.width) return;
+                    captureCtx.drawImage(video, 0, 0, captureCanvas.width, captureCanvas.height);
+                    ws.send(captureCanvas.toDataURL("image/jpeg", 0.7));
+                }, 100);
+            })
+            .catch(() => {
+                camPlaceholder.classList.add("show");
+                camPlaceholderText.textContent = "Camera access denied — enable permission and reload.";
+            });
+
+        renderReferenceChips();
+        connectWS("letters");
+    </script>
+</body>
+
+</html>
