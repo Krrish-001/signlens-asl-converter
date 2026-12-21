@@ -50,7 +50,7 @@ SignLens UI (Skeleton overlay, Top-3 bars, Hold meter, Transcript + Web Speech T
 Pre-trained models and `model/hand_landmarker.task` are included, so you can run locally right after cloning:
 
 ```bash
-git clone [https://github.com/Krrish-001/signlens-asl-converter.git](https://github.com/Krrish-001/signlens-asl-converter.git)
+git clone https://github.com/Krrish-001/signlens-asl-converter.git
 cd signlens-asl-converter
 
 python3 -m venv venv
@@ -66,7 +66,7 @@ Open **`http://127.0.0.1:8000`** (health check: **`http://127.0.0.1:8000/health`
 ```bash
 mkdir -p model
 curl -L -o model/hand_landmarker.task \
-  [https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task](https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task)
+  https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
 ```
 
 To re-run CPU benchmarks and regenerate confusion matrices (requires the extracted `.npz` datasets):
